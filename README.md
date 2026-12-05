@@ -29,7 +29,7 @@ sequenceDiagram
     S-->>C: Confirm and disconnect (1604)
 ```
 
-A client that already has a `me.info` file sends a reconnect request (1027). The server answers with a fresh AES key encrypted with the public key it stored earlier (1605), or denies the request (1606) if the name is unknown.
+A client that already has a `me.info` file sends a reconnect request (1027). The server answers with a fresh AES key encrypted with the public key it stored earlier (1605), or denies the request (1606) if the name is unknown or no public key is stored for it.
 
 ### Protocol
 
@@ -116,9 +116,9 @@ cd Server
 python -m unittest discover -s tests -v
 ```
 
-They cover registration, the RSA and AES key exchange, small and multi-chunk files, binary files, the case where the last chunk is empty, a client that disconnects, damaged data, and a file name that tries to leave the client folder (`../`).
+They cover registration, the RSA and AES key exchange, small and multi-chunk files, binary files, the case where the last chunk is empty, a client that disconnects, damaged data, a file name that tries to leave the client folder (`../`), the reconnect flow (accepted and denied), and the size field of the CRC response.
 
-Run against the first version of the server, six of the nine tests failed. For example, it decrypted only the last chunk of a larger file, and it stopped when a client left without sending anything. These were fixed in the server, and all nine tests pass now.
+Run against the first version of the server, six of the first nine tests failed. For example, it decrypted only the last chunk of a larger file, and it stopped when a client left without sending anything. Three more tests were added later for the reconnect flow and the CRC response. These problems were fixed in the server, and all twelve tests pass now.
 
 ## Known limitations and next steps
 
@@ -129,6 +129,7 @@ This was built to learn the protocol and the cryptography, not to be production 
 - **No transport security.** Data is encrypted at the application level, but an attacker who can sit between client and server can still tamper with or replay messages. Wrapping the connection in TLS would solve this.
 - **No rate limiting.** A client can flood the server with requests or files. Limiting requests and stored files per client would reduce this.
 - **Memory use.** The server keeps the chunks of a file in memory until the file is complete, with no size limit.
+- **Client error handling.** The assignment asks the client to print an error and retry up to three times when the server answers with an error. The client does not retry yet.
 - **Private key on disk.** `me.info` stores the private key in plain text.
 
 ## Credits

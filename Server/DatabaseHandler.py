@@ -83,7 +83,7 @@ class DatabaseHandler:
         if client_name is not None:
             return None  # Client already exists
         client_id = uuid.uuid4().hex
-        now = str(date.today())
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.cursor.execute("INSERT INTO clients (ID, Name, PublicKey, LastSeen, AESKey) VALUES (?, ?, ?, ?, ?)",
                             (client_id, name, None, now, None))
         self.conn.commit()
@@ -100,8 +100,7 @@ class DatabaseHandler:
             return None  # Return None if no matching client is found
 
     def update_last_seen(self, client_id):
-        # now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        now = str(date.today())
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.cursor.execute("UPDATE clients SET LastSeen=? WHERE ID=?", (now, client_id))
         self.conn.commit()
         if client_id in self.clients:
@@ -159,6 +158,8 @@ class DatabaseHandler:
             self.files[client_id].verified = verified
 
     def add_file(self, client_id, file_name, file_path, verified):
+        # a resent file replaces the earlier copy, so keep one row per client and file name
+        self.cursor.execute("DELETE FROM files WHERE ID=? AND FileName=?", (client_id, file_name))
         self.cursor.execute("INSERT INTO files (ID, FileName, FilePath, Verified) VALUES (?, ?, ?, ?)",
                             (client_id, file_name, file_path, verified))
         self.conn.commit()

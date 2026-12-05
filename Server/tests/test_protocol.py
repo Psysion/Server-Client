@@ -32,7 +32,8 @@ from cksum import memcrc  # the same CRC the server uses
 
 VERSION = 3
 CHUNK = 1024
-REGISTER, SEND_KEY, SEND_FILE, VALID_CRC = 1025, 1026, 1028, 1029
+REGISTER, SEND_KEY, RECONNECT, SEND_FILE, VALID_CRC = 1025, 1026, 1027, 1028, 1029
+CONFIRM_RECONNECT, DENIED_RECONNECT = 1605, 1606
 OK_REGISTER, FAILED_REGISTER, AES_KEY, CRC_RESPONSE, CONFIRM, SERVER_FAILED = (
     1600, 1601, 1602, 1603, 1604, 1607,
 )
@@ -152,6 +153,9 @@ class ServerTestCase(unittest.TestCase):
         self.send_file(sock, client_id, aes_key, file_name, data)
         code, payload = read_response(sock)
         self.assertEqual(code, CRC_RESPONSE)
+        # protocol: the 1603 response carries the file size AFTER encryption
+        encrypted_size = (len(data) // 16 + 1) * 16
+        self.assertEqual(struct.unpack("<I", payload[16:20])[0], encrypted_size)
         server_crc = struct.unpack("<I", payload[-4:])[0]
         self.assertEqual(server_crc, memcrc(data), "CRC from the server differs from the original")
         sock.sendall(request_header(client_id, VALID_CRC, 255) + padded_name(file_name))
@@ -212,6 +216,35 @@ class ServerTestCase(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(sent_root, "escape.bin")),
                          "file was written outside the client folder")
         self.assertTrue(os.path.exists(os.path.join(sent_root, client_id.hex(), "escape.bin")))
+
+    def test_reconnect_of_known_client_returns_new_aes_key(self):
+        _sock, client_id, name, _key = self.register_and_get_key()
+        other = self.connect()
+        other.sendall(request_header(client_id, RECONNECT, 255) + padded_name(name))
+        code, payload = read_response(other)
+        self.assertEqual(code, CONFIRM_RECONNECT)
+        self.assertEqual(payload[:16], client_id)
+        self.assertEqual(len(payload), 16 + 128)  # id + AES key encrypted with RSA-1024
+
+    def test_reconnect_of_unknown_client_is_denied_with_client_id(self):
+        sock = self.connect()
+        unknown_id = bytes(range(16))
+        sock.sendall(request_header(unknown_id, RECONNECT, 255) + padded_name("nobody"))
+        code, payload = read_response(sock)
+        self.assertEqual(code, DENIED_RECONNECT)
+        self.assertEqual(len(payload), 16)  # the header size must match what is really sent
+
+    def test_reconnect_without_public_key_is_denied(self):
+        name = self.new_name()
+        sock = self.connect()
+        sock.sendall(request_header(b"A" * 16, REGISTER, 255) + padded_name(name))
+        code, payload = read_response(sock)
+        self.assertEqual(code, OK_REGISTER)
+        client_id = payload[:16]
+        sock.sendall(request_header(client_id, RECONNECT, 255) + padded_name(name))
+        code, payload = read_response(sock)  # registered, but never sent a key
+        self.assertEqual(code, DENIED_RECONNECT)
+        self.assertEqual(payload, client_id)
 
 
 if __name__ == "__main__":

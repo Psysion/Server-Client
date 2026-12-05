@@ -27,7 +27,7 @@ class RequestHandler:
             self.handle_send_key_request(key_request)
         elif (request_header.code == RequestCodes.Reconnect.value):
             reconnect_request = self.make_reconnect_request()
-            self.handle_reconnect_request(reconnect_request)
+            self.handle_reconnect_request(request_header, reconnect_request)
         elif (request_header.code == RequestCodes.SendFile.value):
             file_request = self.make_send_file_request()
             self.handle_send_file_request(request_header, file_request)
@@ -43,7 +43,7 @@ class RequestHandler:
 
         else:
             print("Invalid request code!")
-            response_header = ResponseHeader(request_header.version, ResponseCodes.ServerFailed.value, 0)
+            response_header = ResponseHeader(VERSION, ResponseCodes.ServerFailed.value, 0)
             packed_response_header = response_header.pack()
             self.connection.send(packed_response_header)
 
@@ -84,19 +84,21 @@ class RequestHandler:
         self.connection.send(aes_response)
         print("AES key sent successfully!")
 
-    def handle_reconnect_request(self, reconnect_request):
+    def handle_reconnect_request(self, request_header, reconnect_request):
         print("Client wants to reconnect!")
         client_id = self.db.get_client_id(reconnect_request.name)
-        if (client_id == None):
-            print("Client not found!")
-            response_header = denied_reconnect_header()
-            self.connection.send(response_header)
+        public_key = self.db.get_public_key(client_id) if client_id is not None else None
+        if client_id is None or public_key is None:
+            # The protocol denies a reconnect when the client is unknown or has no valid
+            # public key, and the client must then register again. The response carries
+            # a 16 byte client id, so answer with the known id, or with the id the client sent.
+            print("Client not found or has no public key, reconnect denied!")
+            self.connection.send(denied_reconnect_header())
+            self.connection.send(denied_reconnect_response(client_id or request_header.client_id))
             return
-        public_key = self.db.get_public_key(client_id)
         aes_key = generateAESKey()
         encrypted_aes_key = encryptAESKey(public_key, aes_key)
         self.db.set_aes_key(client_id, aes_key)
-        self.db.set_public_key(client_id, public_key)
         self.db.update_last_seen(client_id)
         reconnect_header, reconnect_response = confirm_reconnect_response(client_id, encrypted_aes_key)
         self.connection.send(reconnect_header)
@@ -146,7 +148,7 @@ class RequestHandler:
         self.db.add_file(client_id, file_name, file_path, 0)
         self.db.update_last_seen(client_id)
         crc = readfile(file_name, client_id)
-        valid_header, valid_response = valid_crc_response(client_id, len(decrypted_content), file_name, crc)
+        valid_header, valid_response = valid_crc_response(client_id, len(encrypted_content), file_name, crc)  # protocol: size AFTER encryption
         self.connection.send(valid_header)
         self.connection.send(valid_response)
         print("File saved successfully!")
