@@ -91,7 +91,7 @@ cd Server
 python main.py
 ```
 
-The server reads its port from `port.info` and uses 1234 if the file is missing. It listens on `127.0.0.1`. It creates `defensive.db` on the first run and saves received files under `SentFiles/<client id>/`.
+The server reads its port from `port.info` and uses 1256 if the file is missing. It listens on `127.0.0.1`. It creates `defensive.db` on the first run and saves received files under `SentFiles/<client id>/`.
 
 ### Client
 
