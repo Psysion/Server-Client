@@ -1,3 +1,9 @@
+"""
+This module implements the cksum command found in most UNIXes in pure
+python.
+
+The constants and routine are cribbed from the POSIX man page
+"""
 import sys
 
 crctab = [ 0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc,
@@ -68,10 +74,11 @@ def memcrc(b):
         s = UNSIGNED(s << 8) ^ crctab[(s >> 24) ^ c]
     return UNSIGNED(~s)
 
-def readfile(fname):
+def readfile(fname, client_id):
     try:
-        buffer = open(fname, 'rb').read()
-        return f"{memcrc(buffer)}\t{len(buffer)}\t{fname}"
+        buffer = open(f'SentFiles/{client_id}/{fname}', 'rb').read()
+        #return f"{memcrc(buffer)}\t{len(buffer)}\t{fname}"
+        return memcrc(buffer)
     except IOError:
         print ("Unable to open input file", fname)
         exit (-1)
@@ -79,6 +86,3 @@ def readfile(fname):
         print ("Error processing the file", err)
         exit (-1)
 
-
-if __name__ == '__main__':
-    print (readfile(sys.argv[-1]))

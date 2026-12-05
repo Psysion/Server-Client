@@ -361,3 +361,18 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ---- Project specific: local secrets and runtime data (never commit these) ----
+# Client: created on the first run, contains the private key
+me.info
+priv.key
+transfer.info
+
+# Server: database and received files
+Server/defensive.db
+Server/SentFiles/
+
+# Editor and Python leftovers
+.idea/
+.vscode/
+*.pyc

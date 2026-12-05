@@ -20,11 +20,11 @@ AESWrapper::AESWrapper()
 	GenerateKey(_key, DEFAULT_KEYLENGTH);
 }
 
-AESWrapper::AESWrapper(const unsigned char* key, unsigned int length)
+AESWrapper::AESWrapper(const std::string& key)
 {
-	if (length != DEFAULT_KEYLENGTH)
+	if (key.length() != DEFAULT_KEYLENGTH)
 		throw std::length_error("key length must be 16 bytes");
-	memcpy_s(_key, DEFAULT_KEYLENGTH, key, length);
+	std::copy(key.begin(), key.end(), _key);
 }
 
 AESWrapper::~AESWrapper()

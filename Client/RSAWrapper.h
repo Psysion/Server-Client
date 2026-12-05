@@ -57,6 +57,6 @@ public:
 	char* getPublicKey(char* keyout, unsigned int length) const;
 
 	std::string decrypt(const std::string& cipher);
-	std::string decrypt(const char* cipher, unsigned int length);
+	std::string decrypt(unsigned char* cipher, unsigned int length);
 };
 #pragma once

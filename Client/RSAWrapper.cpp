@@ -95,6 +95,7 @@ std::string RSAPrivateWrapper::getPublicKey() const
 	return key;
 }
 
+
 char* RSAPrivateWrapper::getPublicKey(char* keyout, unsigned int length) const
 {
 	CryptoPP::RSAFunction publicKey(_privateKey);
@@ -111,10 +112,11 @@ std::string RSAPrivateWrapper::decrypt(const std::string& cipher)
 	return decrypted;
 }
 
-std::string RSAPrivateWrapper::decrypt(const char* cipher, unsigned int length)
+std::string RSAPrivateWrapper::decrypt(unsigned char* cipher, unsigned int length)
 {
 	std::string decrypted;
 	CryptoPP::RSAES_OAEP_SHA_Decryptor d(_privateKey);
 	CryptoPP::StringSource ss_cipher(reinterpret_cast<const CryptoPP::byte*>(cipher), length, true, new CryptoPP::PK_DecryptorFilter(_rng, d, new CryptoPP::StringSink(decrypted)));
 	return decrypted;
 }
+
