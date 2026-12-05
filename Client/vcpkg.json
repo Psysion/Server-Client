@@ -1,0 +1,10 @@
+{
+  "name": "secure-file-client",
+  "version-string": "1.0.0",
+  "dependencies": [
+    "boost-asio",
+    "boost-crc",
+    "boost-algorithm",
+    "cryptopp"
+  ]
+}
