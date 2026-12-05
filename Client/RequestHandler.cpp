@@ -72,7 +72,6 @@ void RequestHandler::sendFile(RequestHeader* header, std::string& filePath, boos
 		strcpy_s(request.filename, sizeof(request.filename), fileName.c_str());//255
 		request.filename[MAX_FILENAME - 1] = '\0'; // Ensure null-termination
 		memcpy(request.content, chunk.data(), chunkSize);//16
-		request.content[chunkSize] = '\0'; // Null-terminate the content buffer//
 		header->payload_size = MAX_FILENAME +  sizeof(request.content_size) + sizeof(request.orig_size) + sizeof(request.packet_number) + sizeof(request.total_packets) + chunkSize;
 		FileTransferHandler::writeToServer(header, REQUEST_HEADER_SIZE, s);
 		FileTransferHandler::writeToServer(&request, header->payload_size, s);
